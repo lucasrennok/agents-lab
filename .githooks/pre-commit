@@ -1,8 +1,9 @@
 #!/bin/sh
 # Bloqueia commits com dados pessoais ou segredos.
+# Arquivos binarios (PDF, imagens) nao sao verificados: confira-os antes.
 # Ative uma vez: git config core.hooksPath .githooks
 
-adicionado=$(git diff --cached --text -U0 --no-color | grep -a '^+' | grep -av '^+++')
+adicionado=$(git diff --cached --no-textconv -U0 --no-color | grep -a '^+' | grep -av '^+++')
 [ -z "$adicionado" ] && exit 0
 erro=0
 
@@ -25,8 +26,10 @@ else
 fi
 
 # 2. Caminhos absolutos da maquina
-if printf '%s\n' "$adicionado" | grep -aqiE '[A-Za-z]:\\Users\\|/home/[a-z]|/Users/[A-Za-z]'; then
-  echo "[privacidade] caminho absoluto da maquina encontrado; use caminho relativo"
+caminhos=$(printf '%s\n' "$adicionado" | grep -aiE '[A-Za-z]:\\Users\\|/home/[a-z]|/Users/[A-Za-z]')
+if [ -n "$caminhos" ]; then
+  echo "[privacidade] caminho absoluto da maquina encontrado; use caminho relativo:"
+  printf '%s\n' "$caminhos" | cut -c1-120
   erro=1
 fi
 
