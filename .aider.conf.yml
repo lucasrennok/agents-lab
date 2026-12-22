@@ -1,0 +1,10 @@
+# Configuracao do Aider para este lab
+# Eu reviso e faco os commits; o agente so edita.
+auto-commits: false
+dirty-commits: false
+attribute-author: false
+attribute-committer: false
+attribute-co-authored-by: false
+# nao deixar o aider mexer no .gitignore
+gitignore: false
+analytics-disable: true

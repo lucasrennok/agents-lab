@@ -1,0 +1,43 @@
+#!/bin/sh
+# Bloqueia commits com dados pessoais ou segredos.
+# Ative uma vez: git config core.hooksPath .githooks
+
+adicionado=$(git diff --cached --text -U0 --no-color | grep -a '^+' | grep -av '^+++')
+[ -z "$adicionado" ] && exit 0
+erro=0
+
+# 1. Termos pessoais (arquivo local, fora do git)
+if [ -f .privacy-patterns ]; then
+  termos=$(grep -v '^#' .privacy-patterns | grep -v '^[[:space:]]*$')
+  if [ -n "$termos" ]; then
+    lista=$(mktemp)
+    printf '%s\n' "$termos" > "$lista"
+    achados=$(printf '%s\n' "$adicionado" | grep -aiF -f "$lista")
+    rm -f "$lista"
+    if [ -n "$achados" ]; then
+      echo "[privacidade] dado pessoal encontrado no que vai ser commitado:"
+      printf '%s\n' "$achados" | cut -c1-120
+      erro=1
+    fi
+  fi
+else
+  echo "[privacidade] aviso: crie o arquivo .privacy-patterns para checar seus dados pessoais"
+fi
+
+# 2. Caminhos absolutos da maquina
+if printf '%s\n' "$adicionado" | grep -aqiE '[A-Za-z]:\\Users\\|/home/[a-z]|/Users/[A-Za-z]'; then
+  echo "[privacidade] caminho absoluto da maquina encontrado; use caminho relativo"
+  erro=1
+fi
+
+# 3. Segredos comuns
+if printf '%s\n' "$adicionado" | grep -aqE 'sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----'; then
+  echo "[seguranca] possivel chave ou token encontrado"
+  erro=1
+fi
+
+if [ "$erro" -ne 0 ]; then
+  echo "Commit bloqueado. Corrija e tente de novo."
+  exit 1
+fi
+exit 0
